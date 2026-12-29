@@ -22,44 +22,67 @@ class ResultScreen extends StatelessWidget {
     final nextLevel = generateLevel(level.missionNumber + 1);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: const Color(0xFFF5F5F5),
+      appBar: AppBar(
+        backgroundColor: level.color,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        title: Text(
+          won ? '${level.emoji} Mission ${level.missionNumber} Complete' : '${level.emoji} Mission ${level.missionNumber} Failed',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+      ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
 
-              // Result heading
+              // Result icon + heading
               Center(
                 child: Column(
                   children: [
-                    Text(
-                      won ? '✓' : '✕',
-                      style: TextStyle(
-                        fontSize: 72,
-                        fontWeight: FontWeight.w900,
-                        color: won ? Colors.white : Colors.redAccent,
+                    Container(
+                      width: 90,
+                      height: 90,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: won
+                            ? const Color(0xFF1565C0).withAlpha(15)
+                            : Colors.red.withAlpha(15),
+                        border: Border.all(
+                          color: won
+                              ? const Color(0xFF1565C0)
+                              : Colors.redAccent,
+                          width: 2.5,
+                        ),
+                      ),
+                      child: Icon(
+                        won ? Icons.check_rounded : Icons.close_rounded,
+                        size: 50,
+                        color: won ? const Color(0xFF1565C0) : Colors.redAccent,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 16),
                     Text(
                       won ? 'MISSION COMPLETE' : 'MISSION FAILED',
-                      style: const TextStyle(
-                        fontSize: 24,
+                      style: TextStyle(
+                        fontSize: 22,
                         fontWeight: FontWeight.w900,
-                        letterSpacing: 2.5,
-                        color: Colors.white,
+                        letterSpacing: 2,
+                        color: won ? const Color(0xFF1A1A1A) : Colors.redAccent,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${level.emoji}  Mission ${level.missionNumber} — ${level.title}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.white38,
-                        letterSpacing: 1,
+                      '${level.isHard ? "🔥 Hard" : "✅ Easy"} — ${level.title}  •  ${level.size}×${level.size} grid',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey[600],
+                        letterSpacing: 0.5,
                       ),
                     ),
                   ],
@@ -69,18 +92,25 @@ class ResultScreen extends StatelessWidget {
               const Spacer(),
 
               if (won) ...[
-                // Next mission preview card
+                // Next mission preview
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: nextLevel.color.withAlpha(15),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: nextLevel.color.withAlpha(80)),
+                    border: Border.all(color: nextLevel.color.withAlpha(100)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(12),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
-                      Text(nextLevel.emoji, style: const TextStyle(fontSize: 28)),
-                      const SizedBox(width: 14),
+                      Text(nextLevel.emoji, style: const TextStyle(fontSize: 26)),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,14 +120,14 @@ class ResultScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 13,
                                 color: nextLevel.color,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${nextLevel.title}  •  ${nextLevel.size}×${nextLevel.size} grid  •  ${nextLevel.arrows} arrows',
-                              style: const TextStyle(fontSize: 12, color: Colors.white38),
+                              '${nextLevel.isHard ? "🔥 Hard" : "✅ Easy"} — ${nextLevel.title}  •  ${nextLevel.size}×${nextLevel.size}  •  ${nextLevel.arrows} arrows',
+                              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                             ),
                           ],
                         ),
@@ -105,55 +135,42 @@ class ResultScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-
-                // Next mission button
+                const SizedBox(height: 14),
                 _ActionButton(
-                  label: 'NEXT MISSION',
-                  color: nextLevel.color,
+                  label: 'NEXT MISSION  ▶',
+                  bgColor: nextLevel.color,
+                  textColor: Colors.white,
                   onTap: onNextMission,
                 ),
               ] else ...[
-                // Fail message
                 Center(
                   child: Text(
-                    'Saari lives khatam.\nPhir try karo — tum kar sakte ho!',
+                    'Saari lives khatam ho gayin.\nPhir koshish karo!',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 15, color: Colors.white38, height: 1.6),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Colors.grey[600],
+                      height: 1.6,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
-
                 _ActionButton(
-                  label: 'RETRY',
-                  color: Colors.white,
+                  label: '↩  RETRY',
+                  bgColor: const Color(0xFF1565C0),
+                  textColor: Colors.white,
                   onTap: onRetry,
                 ),
               ],
 
               const SizedBox(height: 12),
 
-              // Menu button always visible
-              GestureDetector(
+              _ActionButton(
+                label: 'MAIN MENU',
+                bgColor: Colors.white,
+                textColor: Colors.grey.shade700,
+                borderColor: Colors.grey.shade300,
                 onTap: onMenu,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white12),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'MAIN MENU',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2,
-                        color: Colors.white38,
-                      ),
-                    ),
-                  ),
-                ),
               ),
 
               const SizedBox(height: 8),
@@ -167,39 +184,46 @@ class ResultScreen extends StatelessWidget {
 
 class _ActionButton extends StatelessWidget {
   final String label;
-  final Color color;
+  final Color bgColor;
+  final Color textColor;
+  final Color? borderColor;
   final VoidCallback onTap;
 
   const _ActionButton({
     required this.label,
-    required this.color,
+    required this.bgColor,
+    required this.textColor,
+    this.borderColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isWhite = color == Colors.white;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.symmetric(vertical: 18),
         decoration: BoxDecoration(
-          color: isWhite ? Colors.white : color.withAlpha(25),
+          color: bgColor,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isWhite ? Colors.white : color,
-            width: 1.5,
-          ),
+          border: borderColor != null ? Border.all(color: borderColor!) : null,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(18),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Center(
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 16,
               fontWeight: FontWeight.w900,
-              letterSpacing: 2.5,
-              color: isWhite ? Colors.black : color,
+              letterSpacing: 1.8,
+              color: textColor,
             ),
           ),
         ),

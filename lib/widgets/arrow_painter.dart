@@ -2,18 +2,15 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/arrow.dart';
 
-/// Image jaisa arrow: thin line jo cell edge se edge tak jaati hai.
-/// Tail cell ke dusre kinare se shuru hoti hai, tip cell ke apne kinare tak.
-/// Is tarah adjacent arrows ke tails ek continuous line lagti hain — maze effect.
 class ArrowPainter extends CustomPainter {
   final Dir dir;
-  final Color color;
   final bool blocked;
+  final bool highlighted;
 
   const ArrowPainter({
     required this.dir,
-    required this.color,
-    required this.blocked,
+    this.blocked = false,
+    this.highlighted = false,
   });
 
   @override
@@ -23,70 +20,86 @@ class ArrowPainter extends CustomPainter {
     final cx = w / 2;
     final cy = h / 2;
 
-    // Stroke: thin like image (about 6-7% of cell)
-    final strokeW = w * 0.07;
-    final paint = Paint()
-      ..color = blocked ? Colors.redAccent : color
-      ..strokeWidth = strokeW
-      ..strokeCap = StrokeCap.butt   // flat ends so adjacent lines merge cleanly
-      ..style = PaintingStyle.stroke;
+    final Color ink;
+    if (blocked) {
+      ink = const Color(0xFFD32F2F);
+    } else if (highlighted) {
+      ink = const Color(0xFF1565C0);
+    } else {
+      ink = const Color(0xFF111111);
+    }
 
-    // Arrow goes from one edge to the other edge of the cell.
-    // Tail = opposite edge, Tip = direction edge.
-    // This makes the stem span the full cell width/height.
-    // We leave a small gap (3%) at each end so the line doesn't clip weirdly.
-    const gap = 0.03;
-    final Offset tail;
-    final Offset tip;
+    // Bareek stroke
+    final sw = w * 0.045;
+
+    canvas.clipRect(Rect.fromLTWH(0, 0, w, h));
+
+    // Tail edge (opposite side) — butt cap so adjacent tails merge
+    final Offset tailEdge;
+    // barbRoot — where barbs start, also where stem ends
+    // 20% inside from tip edge
+    final Offset barbRoot;
 
     switch (dir) {
       case Dir.up:
-        tail = Offset(cx, h * (1 - gap));
-        tip  = Offset(cx, h * gap);
+        tailEdge = Offset(cx, h);
+        barbRoot = Offset(cx, h * 0.20);
       case Dir.down:
-        tail = Offset(cx, h * gap);
-        tip  = Offset(cx, h * (1 - gap));
+        tailEdge = Offset(cx, 0);
+        barbRoot = Offset(cx, h * 0.80);
       case Dir.left:
-        tail = Offset(w * (1 - gap), cy);
-        tip  = Offset(w * gap, cy);
+        tailEdge = Offset(w, cy);
+        barbRoot = Offset(w * 0.20, cy);
       case Dir.right:
-        tail = Offset(w * gap, cy);
-        tip  = Offset(w * (1 - gap), cy);
+        tailEdge = Offset(0, cy);
+        barbRoot = Offset(w * 0.80, cy);
     }
 
-    // Clip strictly inside cell
-    canvas.clipRect(Rect.fromLTWH(0, 0, w, h));
+    // Stem: tail edge → barbRoot only (NOT to tip edge)
+    // Butt cap on tail side so adjacent lines merge
+    // Round cap on head side for clean join with barbs
+    final stemPaint = Paint()
+      ..color = ink
+      ..strokeWidth = sw
+      ..strokeCap = StrokeCap.butt
+      ..style = PaintingStyle.stroke;
 
-    // Draw stem
-    canvas.drawLine(tail, tip, paint);
+    canvas.drawLine(tailEdge, barbRoot, stemPaint);
 
-    // Arrowhead barbs — small and sharp, only near the tip
-    // Head length: 18% of cell, angle: 35 degrees
-    final headLen = w * 0.20;
-    const headAngle = 0.61; // ~35 degrees in radians
+    // Barbs from barbRoot toward tip direction
+    final double angle;
+    switch (dir) {
+      case Dir.up:    angle = -pi / 2;
+      case Dir.down:  angle = pi / 2;
+      case Dir.left:  angle = pi;
+      case Dir.right: angle = 0;
+    }
 
-    final angle = atan2(tip.dy - tail.dy, tip.dx - tail.dx);
+    final headLen = w * 0.22;
+    const headAngle = 0.52; // ~30°
+
     final barb1 = Offset(
-      tip.dx - headLen * cos(angle - headAngle),
-      tip.dy - headLen * sin(angle - headAngle),
+      barbRoot.dx - headLen * cos(angle - headAngle),
+      barbRoot.dy - headLen * sin(angle - headAngle),
     );
     final barb2 = Offset(
-      tip.dx - headLen * cos(angle + headAngle),
-      tip.dy - headLen * sin(angle + headAngle),
+      barbRoot.dx - headLen * cos(angle + headAngle),
+      barbRoot.dy - headLen * sin(angle + headAngle),
     );
 
-    // Barbs with round cap for cleaner look
-    final headPaint = Paint()
-      ..color = blocked ? Colors.redAccent : color
-      ..strokeWidth = strokeW
+    final barbPaint = Paint()
+      ..color = ink
+      ..strokeWidth = sw
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    canvas.drawLine(tip, barb1, headPaint);
-    canvas.drawLine(tip, barb2, headPaint);
+    canvas.drawLine(barbRoot, barb1, barbPaint);
+    canvas.drawLine(barbRoot, barb2, barbPaint);
   }
 
   @override
   bool shouldRepaint(ArrowPainter old) =>
-      old.dir != dir || old.color != color || old.blocked != blocked;
+      old.dir != dir ||
+      old.blocked != blocked ||
+      old.highlighted != highlighted;
 }

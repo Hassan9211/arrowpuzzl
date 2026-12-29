@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Very faint grid — barely visible background, arrows are the main visual.
+/// Sirf white background — koi grid lines nahi.
 class GridPainter extends CustomPainter {
   final int size;
   final double cell;
@@ -9,24 +9,12 @@ class GridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size canvasSize) {
-    final paint = Paint()
-      ..color = Colors.white.withAlpha(12)
-      ..strokeWidth = 0.5;
-
-    for (var i = 0; i <= size; i++) {
-      canvas.drawLine(
-        Offset(i * cell, 0),
-        Offset(i * cell, size * cell),
-        paint,
-      );
-      canvas.drawLine(
-        Offset(0, i * cell),
-        Offset(size * cell, i * cell),
-        paint,
-      );
-    }
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, cell * size, cell * size),
+      Paint()..color = Colors.white,
+    );
   }
 
   @override
-  bool shouldRepaint(GridPainter old) => old.size != size || old.cell != cell;
+  bool shouldRepaint(GridPainter old) => false;
 }

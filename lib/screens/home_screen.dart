@@ -31,7 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return const Scaffold(
-        backgroundColor: Color(0xFF0A0A0A),
+        backgroundColor: Color(0xFFF5F5F5),
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -40,7 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final hasSave = _highestMission > 1;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: const Color(0xFFF5F5F5),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
@@ -53,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Center(
                 child: Column(
                   children: [
-                    Icon(Icons.north_east_rounded, size: 60, color: Colors.white),
+                    Icon(Icons.north_east_rounded, size: 60, color: Color(0xFF1A1A1A)),
                     SizedBox(height: 12),
                     Text(
                       'ARROW ESCAPE',
@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         fontSize: 30,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 3,
-                        color: Colors.white,
+                        color: Color(0xFF1A1A1A),
                       ),
                     ),
                     SizedBox(height: 4),
@@ -69,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Unlimited Missions',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.white38,
+                        color: Colors.black38,
                         letterSpacing: 1.5,
                       ),
                     ),

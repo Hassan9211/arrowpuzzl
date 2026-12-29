@@ -19,6 +19,7 @@ class Arrow {
   Arrow(this.x, this.y, this.dir);
 }
 
+/// Arrow ke aage edge tak saaf raasta hai ya nahi.
 bool isPathClear(List<Arrow> board, int x, int y, Dir dir, int size) {
   var cx = x + dir.dx;
   var cy = y + dir.dy;
@@ -28,6 +29,21 @@ bool isPathClear(List<Arrow> board, int x, int y, Dir dir, int size) {
     cy += dir.dy;
   }
   return true;
+}
+
+/// Arrow ke straight path mein jo cells hain unka set return karo
+/// (sirf us arrow ki apni cell nahi — woh cells jo highlight hongi).
+/// Blocked arrows bhi path mein dikhen (red border wali cells).
+Set<String> getPathCells(int x, int y, Dir dir, int size) {
+  final cells = <String>{};
+  var cx = x + dir.dx;
+  var cy = y + dir.dy;
+  while (cx >= 0 && cy >= 0 && cx < size && cy < size) {
+    cells.add('$cx,$cy');
+    cx += dir.dx;
+    cy += dir.dy;
+  }
+  return cells;
 }
 
 List<Arrow> generateBoard(int size, int arrowCount) {

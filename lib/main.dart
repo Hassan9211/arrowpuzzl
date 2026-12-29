@@ -18,11 +18,10 @@ class ArrowApp extends StatelessWidget {
       title: 'Arrow Escape',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF3D5AFE),
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0A0A0A),
+        colorSchemeSeed: const Color(0xFF1565C0),
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: const Color(0xFFF5F5F5),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF0A0A0A),
           surfaceTintColor: Colors.transparent,
         ),
       ),

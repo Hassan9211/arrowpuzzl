@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/level.dart';
 import '../models/arrow.dart';
 import '../widgets/arrow_painter.dart';
 import '../widgets/grid_painter.dart';
+import '../widgets/beam_painter.dart';
 import '../services/save_service.dart';
 import 'result_screen.dart';
 
@@ -14,7 +16,8 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen>
+    with SingleTickerProviderStateMixin {
   late int missionNumber;
   late Level level;
   late List<Arrow> board;
@@ -22,13 +25,28 @@ class _GameScreenState extends State<GameScreen> {
   int round = 0;
   bool _resultShown = false;
 
+  Arrow? _beamArrow;
+  late AnimationController _beamCtrl;
+  late Animation<double> _beamAnim;
+
   int get remaining => board.where((a) => !a.flying).length;
 
   @override
   void initState() {
     super.initState();
+    _beamCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+    );
+    _beamAnim = CurvedAnimation(parent: _beamCtrl, curve: Curves.easeOut);
     missionNumber = widget.missionNumber;
     _startMission();
+  }
+
+  @override
+  void dispose() {
+    _beamCtrl.dispose();
+    super.dispose();
   }
 
   void _startMission() {
@@ -37,16 +55,43 @@ class _GameScreenState extends State<GameScreen> {
     lives = level.lives;
     round++;
     _resultShown = false;
+    _beamArrow = null;
+    _beamCtrl.reset();
+  }
+
+  void _onLongPressArrow(Arrow arrow) {
+    if (arrow.flying || _resultShown) return;
+    HapticFeedback.mediumImpact();
+    if (_beamArrow == arrow) {
+      setState(() {
+        _beamArrow = null;
+        _beamCtrl.reverse();
+      });
+    } else {
+      setState(() => _beamArrow = arrow);
+      _beamCtrl.forward(from: 0.0);
+    }
   }
 
   void _onTapArrow(Arrow arrow) {
     if (arrow.flying || lives == 0 || _resultShown) return;
 
+    if (_beamArrow != null) {
+      setState(() {
+        _beamArrow = null;
+        _beamCtrl.reverse();
+      });
+      return;
+    }
+
     if (isPathClear(board, arrow.x, arrow.y, arrow.dir, level.size)) {
       setState(() => arrow.flying = true);
       if (remaining == 0) {
         _resultShown = true;
-        Future.delayed(const Duration(milliseconds: 500), () => _goToResult(won: true));
+        Future.delayed(
+          const Duration(milliseconds: 500),
+          () => _goToResult(won: true),
+        );
       }
     } else {
       setState(() {
@@ -69,9 +114,9 @@ class _GameScreenState extends State<GameScreen> {
     final capturedMission = missionNumber;
     final capturedLevel = level;
 
-    // Mission complete hone pe save karo
     if (won) {
-      SaveService.getInstance().then((save) => save.onMissionComplete(capturedMission));
+      SaveService.getInstance()
+          .then((save) => save.onMissionComplete(capturedMission));
     }
 
     Navigator.of(context).push(
@@ -80,7 +125,6 @@ class _GameScreenState extends State<GameScreen> {
           won: won,
           level: capturedLevel,
           onNextMission: () {
-            // Pop result screen, replace game screen with next mission
             Navigator.of(ctx).pop();
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
@@ -97,15 +141,12 @@ class _GameScreenState extends State<GameScreen> {
             );
           },
           onMenu: () {
-            // Pop all the way back to home
             Navigator.of(ctx).pop();
             Navigator.of(context).popUntil((route) => route.isFirst);
           },
         ),
-        transitionsBuilder: (ctx, anim, secAnim, child) => FadeTransition(
-          opacity: anim,
-          child: child,
-        ),
+        transitionsBuilder: (ctx, anim, secAnim, child) =>
+            FadeTransition(opacity: anim, child: child),
         transitionDuration: const Duration(milliseconds: 350),
       ),
     );
@@ -114,9 +155,9 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0A0A0A),
+        backgroundColor: level.color,
         foregroundColor: Colors.white,
         elevation: 0,
         title: Row(
@@ -125,19 +166,22 @@ class _GameScreenState extends State<GameScreen> {
             const SizedBox(width: 8),
             Text(
               'Mission ${level.missionNumber}',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
             ),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: level.color.withAlpha(35),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: level.color.withAlpha(70)),
+                color: Colors.white.withAlpha(40),
+                borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                level.title,
-                style: TextStyle(fontSize: 11, color: level.color),
+                level.isHard ? '🔥 HARD' : '✅ EASY',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -151,26 +195,37 @@ class _GameScreenState extends State<GameScreen> {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            _buildStatusBar(),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cellSize = constraints.maxWidth / level.size;
-                        return _buildBoard(cellSize);
-                      },
+        child: GestureDetector(
+          onTap: () {
+            if (_beamArrow != null) {
+              setState(() {
+                _beamArrow = null;
+                _beamCtrl.reverse();
+              });
+            }
+          },
+          behavior: HitTestBehavior.translucent,
+          child: Column(
+            children: [
+              _buildStatusBar(),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cellSize = constraints.maxWidth / level.size;
+                          return _buildBoard(cellSize);
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -178,7 +233,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _buildStatusBar() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -187,20 +242,27 @@ class _GameScreenState extends State<GameScreen> {
               Icon(Icons.north_east_rounded, size: 15, color: level.color),
               const SizedBox(width: 5),
               Text(
-                '$remaining left',
-                style: const TextStyle(fontSize: 14, color: Colors.white60),
+                '$remaining arrows left',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[700],
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
           Row(
-            children: List.generate(level.lives, (i) => Padding(
-              padding: const EdgeInsets.only(left: 3),
-              child: Icon(
-                i < lives ? Icons.favorite : Icons.favorite_border,
-                color: Colors.redAccent,
-                size: 19,
+            children: List.generate(
+              level.lives,
+              (i) => Padding(
+                padding: const EdgeInsets.only(left: 3),
+                child: Icon(
+                  i < lives ? Icons.favorite : Icons.favorite_border,
+                  color: Colors.redAccent,
+                  size: 20,
+                ),
               ),
-            )),
+            ),
           ),
         ],
       ),
@@ -208,11 +270,31 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _buildBoard(double cell) {
+    final beamArrow = _beamArrow;
+
+    // Beam length calculation
+    int beamCellCount = 0;
+    bool beamBlocked = false;
+
+    if (beamArrow != null) {
+      var cx = beamArrow.x + beamArrow.dir.dx;
+      var cy = beamArrow.y + beamArrow.dir.dy;
+      while (cx >= 0 && cy >= 0 && cx < level.size && cy < level.size) {
+        beamCellCount++;
+        if (board.any((a) => !a.flying && a.x == cx && a.y == cy)) {
+          beamBlocked = true;
+          break;
+        }
+        cx += beamArrow.dir.dx;
+        cy += beamArrow.dir.dy;
+      }
+    }
+
     return Stack(
       key: ValueKey(round),
       clipBehavior: Clip.hardEdge,
       children: [
-        // Faint grid
+        // White background only
         SizedBox(
           width: cell * level.size,
           height: cell * level.size,
@@ -221,14 +303,41 @@ class _GameScreenState extends State<GameScreen> {
           ),
         ),
 
-        // Arrows — NO box/border/background, just the raw arrow line
+        // Laser beam
+        if (beamArrow != null && beamCellCount > 0)
+          AnimatedBuilder(
+            animation: _beamAnim,
+            builder: (context, child) {
+              return Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: BeamPainter(
+                      dir: beamArrow.dir,
+                      blocked: beamBlocked,
+                      progress: _beamAnim.value,
+                      beamCells: beamCellCount,
+                      cellSize: cell,
+                      originX: beamArrow.x * cell,
+                      originY: beamArrow.y * cell,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+
+        // Arrows — no box, no border, no background
         for (final arrow in board)
           AnimatedPositioned(
             key: ObjectKey(arrow),
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeIn,
-            left: (arrow.x + (arrow.flying ? arrow.dir.dx * (level.size + 1) : 0)) * cell,
-            top:  (arrow.y + (arrow.flying ? arrow.dir.dy * (level.size + 1) : 0)) * cell,
+            left: (arrow.x +
+                    (arrow.flying ? arrow.dir.dx * (level.size + 1) : 0)) *
+                cell,
+            top: (arrow.y +
+                    (arrow.flying ? arrow.dir.dy * (level.size + 1) : 0)) *
+                cell,
             width: cell,
             height: cell,
             child: IgnorePointer(
@@ -239,11 +348,12 @@ class _GameScreenState extends State<GameScreen> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _onTapArrow(arrow),
+                  onLongPress: () => _onLongPressArrow(arrow),
                   child: CustomPaint(
                     painter: ArrowPainter(
                       dir: arrow.dir,
-                      color: arrow.blocked ? Colors.redAccent : Colors.white,
                       blocked: arrow.blocked,
+                      highlighted: _beamArrow == arrow,
                     ),
                   ),
                 ),
