@@ -3,6 +3,7 @@ import '../models/level.dart';
 import '../models/arrow.dart';
 import '../widgets/arrow_painter.dart';
 import '../widgets/grid_painter.dart';
+import '../services/save_service.dart';
 import 'result_screen.dart';
 
 class GameScreen extends StatefulWidget {
@@ -67,6 +68,11 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) return;
     final capturedMission = missionNumber;
     final capturedLevel = level;
+
+    // Mission complete hone pe save karo
+    if (won) {
+      SaveService.getInstance().then((save) => save.onMissionComplete(capturedMission));
+    }
 
     Navigator.of(context).push(
       PageRouteBuilder(
